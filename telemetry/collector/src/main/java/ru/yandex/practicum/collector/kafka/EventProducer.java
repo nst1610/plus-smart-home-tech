@@ -18,14 +18,17 @@ public class EventProducer {
 
     public CompletableFuture<Void> send(String topic, String hubId, Instant timestamp, SpecificRecordBase event) {
         var record = new ProducerRecord<>(topic, null, timestamp.toEpochMilli(), hubId, event);
+        log.debug("Отправка события в Kafka: topic={}, hubId={}, timestamp={}, schema={}",
+                topic, hubId, timestamp, event.getSchema().getName());
         try {
             return kafkaTemplate.send(record).handle((result, failure) -> {
                 if (failure != null) {
                     throw new EventPublishingException(topic, hubId, failure);
                 }
                 var metadata = result.getRecordMetadata();
-                log.debug("Событие хаба {} записано в топик {}, партиция {}, offset {}",
-                        hubId, metadata.topic(), metadata.partition(), metadata.offset());
+                log.debug("Событие записано в Kafka: topic={}, hubId={}, timestamp={}, schema={}, partition={}, offset={}",
+                        metadata.topic(), hubId, timestamp, event.getSchema().getName(),
+                        metadata.partition(), metadata.offset());
                 return null;
             });
         } catch (RuntimeException failure) {

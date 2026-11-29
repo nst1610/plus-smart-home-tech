@@ -28,3 +28,7 @@ collector:
     topics:
       sensors: telemetry.sensors.v1
       hubs: telemetry.hubs.v1
+
+logging:
+  level:
+    ru.yandex.practicum.collector: INFO
