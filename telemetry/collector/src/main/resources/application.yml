@@ -7,24 +7,11 @@ spring:
     name: collector
   mvc:
     async:
-      request-timeout: 40s
-  kafka:
-    bootstrap-servers: localhost:9092
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: ru.yandex.practicum.kafka.telemetry.serialization.AvroSerializer
-      acks: all
-      batch-size: 32768
-      compression-type: lz4
-      properties:
-        enable.idempotence: true
-        linger.ms: 5
-        max.block.ms: 5000
-        request.timeout.ms: 10000
-        delivery.timeout.ms: 30000
+      request-timeout: 190s
 
 collector:
   kafka:
+    bootstrap-servers: localhost:9092
     topics:
       sensors: telemetry.sensors.v1
       hubs: telemetry.hubs.v1

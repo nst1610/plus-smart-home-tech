@@ -5,8 +5,8 @@ import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.avro.specific.SpecificRecordBase;
+import org.apache.kafka.clients.producer.Producer;
 import org.apache.kafka.clients.producer.ProducerRecord;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 import ru.yandex.practicum.collector.exception.EventPublishingException;
 
@@ -14,25 +14,27 @@ import ru.yandex.practicum.collector.exception.EventPublishingException;
 @Component
 @RequiredArgsConstructor
 public class EventProducer {
-    private final KafkaTemplate<String, SpecificRecordBase> kafkaTemplate;
+    private final Producer<String, SpecificRecordBase> producer;
 
     public CompletableFuture<Void> send(String topic, String hubId, Instant timestamp, SpecificRecordBase event) {
         var record = new ProducerRecord<>(topic, null, timestamp.toEpochMilli(), hubId, event);
         log.debug("Отправка события в Kafka: topic={}, hubId={}, timestamp={}, schema={}",
                 topic, hubId, timestamp, event.getSchema().getName());
+        CompletableFuture<Void> result = new CompletableFuture<>();
         try {
-            return kafkaTemplate.send(record).handle((result, failure) -> {
+            producer.send(record, (metadata, failure) -> {
                 if (failure != null) {
-                    throw new EventPublishingException(topic, hubId, failure);
+                    result.completeExceptionally(new EventPublishingException(topic, hubId, failure));
+                } else {
+                    log.debug("Событие записано в Kafka: topic={}, hubId={}, timestamp={}, schema={}, partition={}, offset={}",
+                            metadata.topic(), hubId, timestamp, event.getSchema().getName(),
+                            metadata.partition(), metadata.offset());
+                    result.complete(null);
                 }
-                var metadata = result.getRecordMetadata();
-                log.debug("Событие записано в Kafka: topic={}, hubId={}, timestamp={}, schema={}, partition={}, offset={}",
-                        metadata.topic(), hubId, timestamp, event.getSchema().getName(),
-                        metadata.partition(), metadata.offset());
-                return null;
             });
         } catch (RuntimeException failure) {
             throw new EventPublishingException(topic, hubId, failure);
         }
+        return result;
     }
 }
