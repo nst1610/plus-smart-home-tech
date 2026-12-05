@@ -1,0 +1,21 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: collector
+  mvc:
+    async:
+      request-timeout: 190s
+
+collector:
+  kafka:
+    bootstrap-servers: localhost:9092
+    topics:
+      sensors: telemetry.sensors.v1
+      hubs: telemetry.hubs.v1
+
+logging:
+  level:
+    ru.yandex.practicum.collector: INFO
