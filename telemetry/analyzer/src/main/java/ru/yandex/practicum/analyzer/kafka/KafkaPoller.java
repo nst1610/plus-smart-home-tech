@@ -30,7 +30,7 @@ public class KafkaPoller<T> {
             poll(handler);
         } catch (RuntimeException | Error failure) {
             log.error("Ошибка обработки топика {}, приложение будет остановлено", topic, failure);
-            System.exit(1);
+            new Thread(() -> System.exit(1), "analyzer-shutdown").start();
         }
     }
 
