@@ -63,7 +63,7 @@ CREATE OR REPLACE FUNCTION prevent_hub_id_change()
 RETURNS TRIGGER AS $$
 BEGIN
     IF OLD.hub_id IS DISTINCT FROM NEW.hub_id THEN
-        RAISE EXCEPTION ''Cannot change hub_id in table %'', TG_TABLE_NAME;
+        RAISE EXCEPTION 'Cannot change hub_id in table %', TG_TABLE_NAME;
     END IF;
     RETURN NEW;
 END;
