@@ -1,13 +1,13 @@
 CREATE TABLE IF NOT EXISTS scenarios (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    hub_id VARCHAR,
+    hub_id VARCHAR NOT NULL,
     name VARCHAR,
     UNIQUE(hub_id, name)
 );
 
 CREATE TABLE IF NOT EXISTS sensors (
     id VARCHAR PRIMARY KEY,
-    hub_id VARCHAR
+    hub_id VARCHAR NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS conditions (
@@ -49,12 +49,32 @@ END;
 '
 LANGUAGE plpgsql;
 
-CREATE OR REPLACE TRIGGER tr_bi_scenario_conditions_hub_id_check
-BEFORE INSERT ON scenario_conditions
+CREATE OR REPLACE TRIGGER tr_biu_scenario_conditions_hub_id_check
+BEFORE INSERT OR UPDATE OF scenario_id, sensor_id ON scenario_conditions
 FOR EACH ROW
 EXECUTE FUNCTION check_hub_id();
 
-CREATE OR REPLACE TRIGGER tr_bi_scenario_actions_hub_id_check
-BEFORE INSERT ON scenario_actions
+CREATE OR REPLACE TRIGGER tr_biu_scenario_actions_hub_id_check
+BEFORE INSERT OR UPDATE OF scenario_id, sensor_id ON scenario_actions
 FOR EACH ROW
 EXECUTE FUNCTION check_hub_id();
+
+CREATE OR REPLACE FUNCTION prevent_hub_id_change()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF OLD.hub_id IS DISTINCT FROM NEW.hub_id THEN
+        RAISE EXCEPTION ''Cannot change hub_id in table %'', TG_TABLE_NAME;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER tr_au_scenario_hub_id_check
+AFTER UPDATE OF hub_id ON scenarios
+FOR EACH ROW
+EXECUTE FUNCTION prevent_hub_id_change();
+
+CREATE OR REPLACE TRIGGER tr_au_sensor_hub_id_check
+AFTER UPDATE OF hub_id ON sensors
+FOR EACH ROW
+EXECUTE FUNCTION prevent_hub_id_change();
