@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: analyzer
+  datasource:
+    url: jdbc:postgresql://localhost:5432/telemetry_analyzer
+    username: dbuser
+    password: '12345'
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+analyzer:
+  kafka:
+    bootstrap-servers: localhost:9092
+    hub-events:
+      topic: telemetry.hubs.v1
+      group-id: analyzer-hub-events
+      poll-timeout: 1s
+      properties:
+        '[auto.offset.reset]': earliest
+        '[max.poll.records]': 50
+    snapshots:
+      topic: telemetry.snapshots.v1
+      group-id: analyzer-snapshots
+      poll-timeout: 1s
+      properties:
+        '[auto.offset.reset]': earliest
+        '[max.poll.records]': 10
+  hub-router:
+    deadline-ms: 3000
+
+grpc:
+  client:
+    hub-router:
+      address: 'static://localhost:59090'
+      enableKeepAlive: true
+      keepAliveWithoutCalls: true
+      negotiationType: plaintext

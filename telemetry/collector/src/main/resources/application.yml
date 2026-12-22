@@ -1,18 +1,11 @@
-grpc:
-  server:
-    port: 9090
-
 spring:
   application:
     name: collector
-
-collector:
-  kafka:
-    bootstrap-servers: localhost:9092
-    topics:
-      sensors: telemetry.sensors.v1
-      hubs: telemetry.hubs.v1
-
-logging:
-  level:
-    ru.yandex.practicum.collector: INFO
+  config:
+    import: configserver:http://localhost:8888
+  cloud:
+    config:
+      fail-fast: true
+      retry:
+        useRandomPolicy: true
+        max-interval: 6000
